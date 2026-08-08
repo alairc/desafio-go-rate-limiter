@@ -1,0 +1,43 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: rate-limiter-redis
+    command: ["redis-server", "--appendonly", "no"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      target: runtime
+    container_name: rate-limiter-app
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    environment:
+      # Dentro da rede do compose o Redis atende pelo nome do serviço.
+      REDIS_ADDR: redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Testes automatizados: docker compose --profile test up --build --abort-on-container-exit tests
+  tests:
+    profiles: ["test"]
+    build:
+      context: .
+      target: tester
+    container_name: rate-limiter-tests
+    environment:
+      # Definir REDIS_ADDR liga também os testes de integração com Redis.
+      REDIS_ADDR: redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy

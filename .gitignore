@@ -1,0 +1,6 @@
+bin/
+server
+.claude/
+*.exe
+.idea/
+.vscode/
