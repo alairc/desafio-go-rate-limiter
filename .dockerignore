@@ -4,5 +4,5 @@
 .vscode
 *.md
 !README.md
-bin/
-server
+/bin/
+/server
